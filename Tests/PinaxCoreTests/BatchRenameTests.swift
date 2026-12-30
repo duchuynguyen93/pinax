@@ -197,6 +197,35 @@ import Foundation
         #expect(try FileManager.default.contentsOfDirectory(atPath: box.downloads.path).sorted() == ["a.txt", "b.txt"])
     }
 
+    private func names() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: box.downloads.path).sorted()
+    }
+
+    /// Bước 1 của mục thứ hai bị bỏ qua (symlink): mục đầu đã đổi sang tên tạm phải được trả lại.
+    @Test func swapRollsBackWhenFirstStepFails() throws {
+        let a = try put("a.txt", "AAA")
+        let b = box.downloads.appendingPathComponent("b.txt")
+        try FileManager.default.createSymbolicLink(at: b, withDestinationURL: a)
+        let r = ops.batchRename([RenameEntry(source: a, newName: "b.txt", issue: nil),
+                                 RenameEntry(source: b, newName: "a.txt", issue: nil)], title: "Rename 2 Items")
+        #expect(r.outcomes.map(\.status) == [.skipped(.rolledBack), .skipped(.symlink)])
+        #expect(r.batch == nil && r.stuck.isEmpty)
+        #expect(try names() == ["a.txt", "b.txt"])
+        #expect(read(a) == "AAA")
+    }
+
+    /// Lỗi ở bước 2 (đích bị chiếm): cuộn ngược cả hai bước.
+    @Test func chainRollsBackWhenSecondStepFails() throws {
+        let a = try put("a", "AAA"), b = try put("b", "BBB")
+        _ = try put("c", "CCC")
+        let r = ops.batchRename([RenameEntry(source: a, newName: "b", issue: nil),
+                                 RenameEntry(source: b, newName: "c", issue: nil)], title: "Rename 2 Items")
+        #expect(r.outcomes.map(\.status) == [.skipped(.rolledBack), .skipped(.destinationExists)])
+        #expect(r.batch == nil && r.stuck.isEmpty)
+        #expect(try names() == ["a", "b", "c"])
+        #expect(read(a) == "AAA" && read(b) == "BBB")
+    }
+
     @Test func chainRunsForRealAndUndoes() throws {
         let a = try put("a", "AAA"), b = try put("b", "BBB")
         let c = box.downloads.appendingPathComponent("c")

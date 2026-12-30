@@ -10,7 +10,7 @@ enum QAScript {
 
     /// Tên kịch bản nếu env đặt (không đánh dấu đã dùng).
     static var name: String? {
-        ProcessInfo.processInfo.environment["PINAX_QA_SCRIPT"].flatMap { $0.isEmpty ? nil : $0 }
+        QAEnv.value("PINAX_QA_SCRIPT").flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// `expand`: PreviewPane tự mở rộng thư mục con đầu tiên.

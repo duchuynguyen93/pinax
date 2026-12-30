@@ -6,11 +6,18 @@ cd "$(dirname "$0")"
 APP="Pinax.app"
 BIN="$APP/Contents/MacOS/Pinax"
 VERSION="$(tr -d '[:space:]' < VERSION)"
+# `./build.sh qa`: bật hook PINAX_QA_* / PINAX_OPEN. Build riêng thư mục, không bao giờ đóng gói phát hành.
+SWIFT_FLAGS=(-c release --arch arm64)
+if [ "$1" = "qa" ]; then
+  if [ -n "$2" ]; then echo "Bản QA không đóng gói phát hành." >&2; exit 1; fi
+  SWIFT_FLAGS+=(--scratch-path .build/qa -Xswiftc -DPINAX_QA)
+  echo "▸ BẢN QA (có hook PINAX_QA_*), không phát hành."
+fi
 BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 
 echo "▸ Biên dịch Pinax ${VERSION} (${BUILD}) – release, arm64…"
-swift build -c release --arch arm64
-BIN_DIR="$(swift build -c release --arch arm64 --show-bin-path)"
+swift build "${SWIFT_FLAGS[@]}"
+BIN_DIR="$(swift build "${SWIFT_FLAGS[@]}" --show-bin-path)"
 
 echo "▸ Dọn build cũ…"
 rm -rf "$APP"

@@ -64,7 +64,7 @@ final class TransferQueue {
     @ObservationIgnored private let toast: ToastModel
     @ObservationIgnored private let home: () -> URL
     /// QA: PINAX_QA_NOCLONE=1 ép chép thật (không clone APFS) để thấy tiến độ.
-    @ObservationIgnored private let allowClone = ProcessInfo.processInfo.environment["PINAX_QA_NOCLONE"] != "1"
+    @ObservationIgnored private let allowClone = QAEnv.value("PINAX_QA_NOCLONE") != "1"
 
     init(history: HistoryModel, toast: ToastModel, home: @escaping () -> URL) {
         self.history = history

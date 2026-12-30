@@ -4,11 +4,11 @@
 
 Pinax is a free, open-source, native SwiftUI utility for macOS that finds disk clutter and tidies your Downloads folder. It never deletes anything: every removal is a move to the Trash, and every batch can be undone from the built-in history. Later milestones will grow it into a Finder companion with its own file browser.
 
-> Version 0.9.1 (M9). Apple Silicon only, macOS 26 or later. Ad-hoc signed, see [Install](#install).
+> Version 0.9.2. Apple Silicon only, macOS 26 or later. Ad-hoc signed, see [Install](#install).
 
 ## Features
 
-- **File browser**: list and icon views, Quick Look, Go to Path with Tab completion, tabs, folder sizes, and a git-aware path bar (branch, ahead/behind, changes). New Folder, Rename and Move to Trash go through the same journal, so Cmd+Z undoes them. Open it from anywhere with Option+Cmd+P, Finder Services, Open With or `pinax://open?path=`.
+- **File browser**: list and icon views, Quick Look, Go to Path with Tab completion, tabs, folder sizes, and a git-aware path bar (the branch; ahead/behind and changes once you trust the repository). New Folder, Rename and Move to Trash go through the same journal, so Cmd+Z undoes them. Open it from anywhere with Option+Cmd+P, Finder Services, Open With or `pinax://open?path=`.
 - **Copy and move**: Cmd+C / Cmd+V (works with Finder), drag and drop, Duplicate, a progress strip with Stop, and a conflict prompt; every copy or move is undoable.
 - **Dual Pane and Workspaces**: two folders side by side (F5 copy, F6 move to the other pane), and saved sets of tabs you reopen from the sidebar.
 - **Smart Clean**: scans your Mac and groups findings into "Safe to clear" and "Your call". Nine rules:
@@ -16,7 +16,7 @@ Pinax is a free, open-source, native SwiftUI utility for macOS that finds disk c
   large files, apps you have not opened, old screen recordings, old downloads.
 - **Tidy Downloads**: previews, then sorts loose files into `Images`, `Videos`, `Audio`, `Documents`, `Archives`, `Installers`, `Code` and `Other` folders. Skips hidden files, folders, aliases and half-finished downloads.
 - **History and Undo**: every batch is journaled; undo the latest with Cmd+Z or any batch from the History screen, with a per-item result.
-- **Uninstall Apps**: removes an app together with the caches, preferences and support files it left in `~/Library`, and Smart Clean finds leftovers of apps you already deleted. All undoable.
+- **Uninstall Apps**: removes an app together with the caches, preferences and support files it left in `~/Library` (only exact bundle-id matches are pre-ticked), and Smart Clean finds leftovers of apps you already deleted. All undoable.
 - **Preview pane, cut, cloud and tags**: Shift+Cmd+P live preview with folder contents, Cmd+X / Cmd+V moves, Google Drive / Dropbox / OneDrive and color tags in the sidebar.
 - **Groups and path bar commands**: group the list by Kind or Date Modified; type `code .` or `>term` in the Cmd+L field to open the folder in that app (no shell).
 - **Batch rename**: replace, add text, name + number, or change case for many items, with a live preview; one Cmd+Z undoes it.

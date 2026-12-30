@@ -244,7 +244,7 @@ final class BrowserModel {
     @MainActor private static var qaTagConsumed = false
     /// PINAX_QA_TAG=<tên tag> (QA, chỉ cửa sổ đầu): mở thẳng kết quả tag đó sau khi thư mục đầu nạp xong.
     @MainActor private static func takeQATag() -> String? {
-        guard !qaTagConsumed, let v = ProcessInfo.processInfo.environment["PINAX_QA_TAG"], !v.isEmpty else { return nil }
+        guard !qaTagConsumed, let v = QAEnv.value("PINAX_QA_TAG"), !v.isEmpty else { return nil }
         qaTagConsumed = true
         return v
     }

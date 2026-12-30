@@ -105,7 +105,8 @@ public enum AppFootprint {
                     if entryID == id {
                         add(FootprintItem(url: url, location: loc, match: .bundleID, preselected: true))
                     } else if entryID.hasPrefix(id + ".") {
-                        add(FootprintItem(url: url, location: loc, match: .helper, preselected: true))
+                        // `<id>.x` có thể là helper, cũng có thể là app khác (Chrome → Chrome Canary): không tick sẵn.
+                        add(FootprintItem(url: url, location: loc, match: .helper, preselected: false))
                     }
                 }
             }

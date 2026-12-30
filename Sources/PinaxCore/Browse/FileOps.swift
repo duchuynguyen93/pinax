@@ -44,7 +44,11 @@ public struct FileOps {
 
     /// Đổi tên cả lượt thành một batch journal (⌘Z trả lại hết, kể cả bước tạm).
     public func batchRename(_ entries: [RenameEntry], title: String) -> PerformResult {
-        executor.perform(moves: BatchRename.moves(entries), createDirs: [], title: title, home: home)
+        let moves = BatchRename.moves(entries)
+        let n = entries.filter { $0.issue == nil }.count
+        guard moves.count > n else { return executor.perform(moves: moves, createDirs: [], title: title, home: home) }
+        return executor.performTwoStep(step1: Array(moves.prefix(n)), step2: Array(moves.suffix(n)),
+                                       title: title, home: home)
     }
 
     // MARK: New folder

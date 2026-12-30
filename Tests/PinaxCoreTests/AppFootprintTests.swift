@@ -45,7 +45,8 @@ import Foundation
         for r in rows {
             let item = find(items, r)
             #expect(item != nil, "\(r)")
-            #expect(item?.preselected == true, "\(r)")
+            // Chỉ khớp chính xác id mới tick sẵn.
+            #expect(item?.preselected == !r.contains(".updater"), "\(r)")
         }
         #expect(find(items, "LaunchAgents/com.foo.app.updater.plist")?.match == .helper)
         #expect(find(items, "Caches/com.foo.app")?.match == .bundleID)
@@ -60,6 +61,18 @@ import Foundation
         #expect(find(items, "Application Support/com.foo.app.helper")?.match == .helper)
         #expect(find(items, "Application Support/com.foo.application") == nil)
         #expect(find(items, "Caches/com.other.app") == nil)
+    }
+
+    @Test func longerIDOfAnotherAppNotPreselected() throws {
+        let chrome = InstalledApp(url: URL(fileURLWithPath: "/Applications/Google Chrome.app"),
+                                  bundleID: "com.google.Chrome", name: "Google Chrome")
+        try make("Caches/com.google.Chrome", dir: true)
+        try make("Caches/com.google.Chrome.canary", dir: true)
+        try make("Preferences/com.google.Chrome.canary.plist")
+        let items = AppFootprint.items(for: chrome, teamID: nil, otherAppsWithSameTeam: false, library: lib)
+        #expect(find(items, "Caches/com.google.Chrome")?.preselected == true)
+        #expect(find(items, "Caches/com.google.Chrome.canary")?.preselected == false)
+        #expect(find(items, "Preferences/com.google.Chrome.canary.plist")?.preselected == false)
     }
 
     @Test func teamGroupNotPreselected() throws {

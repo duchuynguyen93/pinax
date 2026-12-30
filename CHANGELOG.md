@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follo
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-30
+
+### Security
+- Opening a folder inside a git repository no longer runs `git` automatically: a repository from a zip, disk image or USB drive could use its git settings to run any command. Only the branch is shown (read from `.git/HEAD`) until you click it and trust that repository.
+- The `PINAX_QA_*` and `PINAX_OPEN` test hooks are no longer active in released builds.
+
+### Fixed
+- Uninstall no longer pre-ticks files whose bundle id only starts with the app's id, which could belong to another app (Chrome and Chrome Canary).
+- A failed swap or chain in batch rename now puts every item back under its old name instead of leaving one hidden as `.pinax-rename-*`.
+- Undoing a move to another disk no longer trashes the copy when the original cannot be restored from the Trash.
+
 ## [0.9.1] - 2026-11-12
 
 ### Added

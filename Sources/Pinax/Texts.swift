@@ -83,6 +83,10 @@ func skipText(_ r: SkipReason, isFolder: Bool = false) -> String {
     case .intoItself: L("Can't copy a folder into itself", "Không thể chép thư mục vào chính nó")
     case .insufficientSpace: L("Not enough free space", "Không đủ dung lượng trống")
     case .cancelled: L("Cancelled", "Đã huỷ")
+    case .rolledBack: L("Kept its old name because another item failed", "Giữ tên cũ vì một mục khác bị lỗi")
+    case .sourceNotRestored:
+        L("Kept: the original couldn't be restored, so this may be the only copy",
+          "Đã giữ lại: không khôi phục được bản gốc nên đây có thể là bản duy nhất")
     }
 }
 

@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import PinaxCore
 
+extension Notification.Name {
+    /// Danh sách repo tin cậy vừa đổi: mọi pane đọc lại.
+    static let pinaxGitTrustChanged = Notification.Name("pinax.gitTrustChanged")
+}
+
 /// Trạng thái git của thư mục đang xem, cho path bar. Chỉ đọc, chạy nền, debounce 500 ms.
 @MainActor @Observable
 final class GitStatusModel {
@@ -10,6 +15,8 @@ final class GitStatusModel {
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Gốc repo của lần đọc gần nhất; đi trong cùng repo thì không cần chạy lại git.
     @ObservationIgnored private var rootPath: String?
+    /// Repo đang hiện đã được tin chưa (đọc cùng lúc với `summary`).
+    private(set) var trusted = false
     @ObservationIgnored private let reader = GitStatusReader()
     private static let debounce: Duration = .milliseconds(500)
 
@@ -20,6 +27,13 @@ final class GitStatusModel {
         summary = nil
         rootPath = nil
         schedule(folder)
+    }
+
+    /// Bật / tắt trạng thái git cho repo đang hiện. Chỉ gọi từ menu người dùng bấm.
+    func setTrusted(_ on: Bool) {
+        guard let rootPath else { return }
+        GitTrust.setTrusted(on, root: URL(fileURLWithPath: rootPath))
+        NotificationCenter.default.post(name: .pinaxGitTrustChanged, object: nil)
     }
 
     /// Watcher báo thư mục đổi, hoặc cửa sổ thành key.
@@ -34,13 +48,14 @@ final class GitStatusModel {
             try? await Task.sleep(for: Self.debounce)
             guard !Task.isCancelled else { return }
             // Tìm gốc repo rồi mới chạy git: thư mục không phải repo thì không tốn process nào.
-            let result = await Task.detached(priority: .utility) { () -> (String, GitSummary)? in
+            let result = await Task.detached(priority: .utility) { () -> (String, GitSummary, Bool)? in
                 guard let root = GitStatusReader.repoRoot(of: folder), let s = reader.summary(for: folder) else { return nil }
-                return (root.path, s)
+                return (root.path, s, GitTrust.isTrusted(root))
             }.value
             guard let self, !Task.isCancelled else { return }
             rootPath = result?.0
             summary = result?.1
+            trusted = result?.2 ?? false
         }
     }
 

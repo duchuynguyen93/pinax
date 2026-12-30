@@ -83,28 +83,62 @@ public struct Executor {
         }
 
         for m in moves {
-            guard guardian.isAllowed(m.from), guardian.isAllowed(m.to) else {
-                outcomes.append(.init(url: m.from, status: .skipped(.protectedPath))); continue
-            }
-            if Self.isSymlink(m.from) {
-                outcomes.append(.init(url: m.from, status: .skipped(.symlink))); continue
-            }
-            guard Self.exists(m.from) else {
-                outcomes.append(.init(url: m.from, status: .skipped(.missing))); continue
-            }
-            // Không bao giờ ghi đè đích. Ngoại lệ: đổi hoa/thường tên (cùng inode trên ổ không phân biệt hoa/thường).
-            if Self.exists(m.to) && !Self.isCaseOnlyRename(m.from, m.to) {
-                outcomes.append(.init(url: m.from, status: .skipped(.destinationExists))); continue
-            }
-            do {
-                try fm.moveItem(at: m.from, to: m.to)
-                ops.append(.move(from: m.from, to: m.to))
-                outcomes.append(.init(url: m.from, status: .done))
-            } catch {
-                outcomes.append(.init(url: m.from, status: .failed(error.localizedDescription)))
-            }
+            let status = moveOne(m, guardian: guardian)
+            if status == .done { ops.append(.move(from: m.from, to: m.to)) }
+            outcomes.append(.init(url: m.from, status: status))
         }
         return finish(title: title, ops: ops, outcomes: outcomes)
+    }
+
+    private func moveOne(_ m: (from: URL, to: URL), guardian: PathGuard) -> ItemStatus {
+        guard guardian.isAllowed(m.from), guardian.isAllowed(m.to) else { return .skipped(.protectedPath) }
+        if Self.isSymlink(m.from) { return .skipped(.symlink) }
+        guard Self.exists(m.from) else { return .skipped(.missing) }
+        // Không bao giờ ghi đè đích. Ngoại lệ: đổi hoa/thường tên (cùng inode trên ổ không phân biệt hoa/thường).
+        if Self.exists(m.to) && !Self.isCaseOnlyRename(m.from, m.to) { return .skipped(.destinationExists) }
+        do {
+            try FileManager.default.moveItem(at: m.from, to: m.to)
+            return .done
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    /// Đổi tên hai bước (hoán đổi / chuỗi): `step1[i]` và `step2[i]` là cùng một mục. Các mục phụ thuộc nhau nên
+    /// được cả hoặc không: một bước lỗi thì cuộn ngược mọi bước đã làm. Journal chỉ giữ bước còn hiệu lực.
+    public func performTwoStep(step1: [(from: URL, to: URL)], step2: [(from: URL, to: URL)],
+                               title: String, home: URL) -> PerformResult {
+        let guardian = makeGuard(home: home)
+        var applied: [(item: Int, from: URL, to: URL)] = []
+        var failure: (item: Int, status: ItemStatus)?
+
+        for (i, m) in Array(step1.enumerated()) + Array(step2.enumerated()) {
+            let status = moveOne(m, guardian: guardian)
+            guard status == .done else { failure = (i, status); break }
+            applied.append((i, m.from, m.to))
+        }
+        guard let failure else {
+            return finish(title: title, ops: applied.map { .move(from: $0.from, to: $0.to) },
+                          outcomes: applied.map { .init(url: $0.from, status: .done) })
+        }
+
+        var kept: [JournalOp] = []
+        /// Mục → chỗ đang nằm (bước muộn nhất không trả lại được).
+        var stuck: [Int: URL] = [:]
+        for a in applied.reversed() where restore(from: a.to, to: a.from).status != .done {
+            kept.insert(.move(from: a.from, to: a.to), at: 0)
+            if stuck[a.item] == nil { stuck[a.item] = a.to }
+        }
+        let outcomes = step1.indices.map { i -> ItemOutcome in
+            let url = step1[i].from
+            if let now = stuck[i] {
+                return .init(url: url, status: .failed("could not be renamed back, now named \(now.lastPathComponent)"))
+            }
+            return .init(url: url, status: i == failure.item ? failure.status : .skipped(.rolledBack))
+        }
+        var result = finish(title: title, ops: kept, outcomes: outcomes)
+        result.stuck = stuck.keys.sorted().compactMap { stuck[$0] }
+        return result
     }
 
     /// Cho `TransferRunner` ghi một batch (journal trước khi trả về).
@@ -132,15 +166,23 @@ public struct Executor {
         let fm = FileManager.default
         var outcomes: [ItemOutcome] = []
 
+        // Nguồn đã vào Thùng rác (chuyển khác ổ) mà không lấy lại được: bản ở đích là bản duy nhất còn lại.
+        var unrestored = Set<String>()
+
         for op in batch.ops.reversed() {
             switch op {
             case let .trash(original, trashed):
-                outcomes.append(restore(from: trashed, to: original))
+                let outcome = restore(from: trashed, to: original)
+                if outcome.status != .done { unrestored.insert(original.path) }
+                outcomes.append(outcome)
             case let .move(from, to):
                 outcomes.append(restore(from: to, to: from))
             case let .createDir(dir):
                 outcomes.append(removeIfEmpty(dir, fm: fm))
-            case let .copy(_, created):
+            case let .copy(source, created):
+                if unrestored.contains(source.path) {
+                    outcomes.append(.init(url: created, status: .skipped(.sourceNotRestored))); continue
+                }
                 // Bản chép vào Thùng rác, không xoá vĩnh viễn.
                 guard Self.exists(created) else { outcomes.append(.init(url: created, status: .skipped(.missing))); continue }
                 do {

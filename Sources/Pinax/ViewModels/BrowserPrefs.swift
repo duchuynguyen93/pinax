@@ -43,11 +43,11 @@ final class BrowserPrefs {
         let ud = UserDefaults.standard
         showHidden = ud.bool(forKey: Self.hiddenKey)
         // PINAX_QA_PREVIEW=1 (QA): bật xem trước mà không ghi đè tuỳ chọn đã lưu.
-        showPreview = ud.bool(forKey: Self.previewKey) || ProcessInfo.processInfo.environment["PINAX_QA_PREVIEW"] == "1"
-            || ProcessInfo.processInfo.environment["PINAX_QA_SCRIPT"] == "expand"
+        showPreview = ud.bool(forKey: Self.previewKey) || QAEnv.value("PINAX_QA_PREVIEW") == "1"
+            || QAEnv.value("PINAX_QA_SCRIPT") == "expand"
         // PINAX_QA_GROUP=kind|modified (QA): bắt đầu với kiểu nhóm đó mà không ghi đè tuỳ chọn đã lưu
         // (gán trong init không kích hoạt didSet).
-        groupBy = ProcessInfo.processInfo.environment["PINAX_QA_GROUP"].flatMap(GroupBy.init(rawValue:))
+        groupBy = QAEnv.value("PINAX_QA_GROUP").flatMap(GroupBy.init(rawValue:))
             ?? GroupBy(rawValue: ud.string(forKey: Self.groupByKey) ?? "") ?? .none
         sort = FileSort(
             key: FileSort.Key(rawValue: ud.string(forKey: Self.sortKey) ?? "") ?? .name,

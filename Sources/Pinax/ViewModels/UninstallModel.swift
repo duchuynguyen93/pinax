@@ -69,7 +69,7 @@ final class UninstallModel {
     private var metaRequested: Set<String> = []
     private var footprintGeneration = 0
     private var loadedOnce = false
-    private var qaApp: URL? = ProcessInfo.processInfo.environment["PINAX_QA_UNINSTALL_APP"].flatMap {
+    private var qaApp: URL? = QAEnv.value("PINAX_QA_UNINSTALL_APP").flatMap {
         $0.isEmpty ? nil : URL(fileURLWithPath: $0)
     }
 

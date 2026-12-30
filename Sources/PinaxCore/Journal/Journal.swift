@@ -46,6 +46,10 @@ public enum SkipReason: String, Equatable, Sendable {
     case insufficientSpace
     /// Người dùng huỷ giữa chừng.
     case cancelled
+    /// Đổi tên chéo: mục khác lỗi nên mục này được trả về tên cũ.
+    case rolledBack
+    /// Undo chuyển khác ổ: không khôi phục được bản gốc nên giữ bản ở đích.
+    case sourceNotRestored
 }
 
 public enum ItemStatus: Equatable, Sendable {
@@ -70,4 +74,6 @@ public struct PerformResult: Sendable {
     public let batch: Batch?
     /// Lỗi ghi journal (nếu có); thao tác file đã xảy ra rồi nên không ném.
     public let journalError: String?
+    /// Đổi tên chéo lỗi mà không trả về tên cũ được: vị trí hiện tại của các mục đó.
+    public var stuck: [URL] = []
 }

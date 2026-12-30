@@ -75,7 +75,7 @@ Caveats:
 
 ### Uninstall Apps
 
-Sidebar > Pinax > **Uninstall Apps** lists the apps in /Applications and ~/Applications (Apple apps and Pinax are not listed). Select one, or drop a `.app` onto the screen, to see the app plus what it keeps in `~/Library`. Items found by its bundle id are ticked; items that only match its name, and shared developer group containers, are shown but not ticked. Space previews the focused item. **Move to Trash** asks running apps to quit first, then moves everything ticked to the Trash as one History entry: Cmd+Z puts it all back. An app owned by the system (some App Store apps) cannot be moved by Pinax; drag it to the Trash in Finder, the other items still go.
+Sidebar > Pinax > **Uninstall Apps** lists the apps in /Applications and ~/Applications (Apple apps and Pinax are not listed). Select one, or drop a `.app` onto the screen, to see the app plus what it keeps in `~/Library`. Items whose bundle id is exactly the app's are ticked; items whose id only starts with it (helpers, but also other apps such as a Canary or CE edition), items that only match its name, and shared developer group containers, are shown but not ticked. Space previews the focused item. **Move to Trash** asks running apps to quit first, then moves everything ticked to the Trash as one History entry: Cmd+Z puts it all back. An app owned by the system (some App Store apps) cannot be moved by Pinax; drag it to the Trash in Finder, the other items still go.
 
 ### Space Map
 
@@ -168,7 +168,7 @@ Everything below is journaled, shows up in History and is undone with Cmd+Z (Edi
 
 **Context menu** (right-click an item or empty space): Open, Open With (default app first, then others, then Other...), Quick Look, Rename, New Folder, Move to Trash, Copy Path, Show in Finder, Open in Terminal, Open in Editor.
 
-**Git in the path bar.** Inside a git repository the right side of the path bar shows the branch (or the short commit when detached), commits ahead/behind, and the number of changed files; hover for staged / modified / untracked / conflicted counts. It is read-only, refreshes when the folder changes or the window becomes active, and is hidden outside repositories or when Xcode Command Line Tools are not installed.
+**Git in the path bar.** Inside a git repository the right side of the path bar shows the branch (or the short commit when detached), commits ahead/behind, and the number of changed files; hover for staged / modified / untracked / conflicted counts. Because `git status` can run programs named in a repository's own settings, commit counts and changes are off until you click the branch and choose **Trust This Repo to Show Git Status** (per repository; turn it off the same way). Until then only the branch is shown, read from `.git/HEAD` without running git. Submodule changes are not counted. It is read-only, refreshes when the folder changes or the window becomes active, and is hidden outside repositories; change status also needs Xcode Command Line Tools.
 
 ## Copy and move
 
@@ -263,7 +263,7 @@ Tiếng Việt: Pinax không thể thành trình duyệt thư mục mặc địn
 
 **Sắp xếp Downloads.** Màn **Downloads** xem trước rồi xếp file lẻ cấp 1 vào `Images`, `Videos`, `Audio`, `Documents`, `Archives`, `Installers`, `Code`, `Other`. Bỏ qua file ẩn, thư mục, alias/liên kết, file đang tải dở, file vừa sửa trong 1 phút. Trùng tên thì đổi thành `tên 2.ext`, `tên 3.ext`, không bao giờ ghi đè. Phím tắt **Option+Cmd+T**.
 
-**Trình duyệt file.** Cửa sổ chính là trình duyệt: Cmd+1 dạng danh sách, Cmd+2 dạng lưới; Cmd+L gõ đường dẫn (Tab để hoàn thành); Space để Quick Look; Cmd+T mở tab. Shift+Cmd+N tạo thư mục, Return đổi tên, Cmd+Delete chuyển vào Thùng rác; tất cả đều hoàn tác được bằng Cmd+Z. Trong repo git, thanh đường dẫn hiện nhánh và số thay đổi.
+**Trình duyệt file.** Cửa sổ chính là trình duyệt: Cmd+1 dạng danh sách, Cmd+2 dạng lưới; Cmd+L gõ đường dẫn (Tab để hoàn thành); Space để Quick Look; Cmd+T mở tab. Shift+Cmd+N tạo thư mục, Return đổi tên, Cmd+Delete chuyển vào Thùng rác; tất cả đều hoàn tác được bằng Cmd+Z. Trong repo git, thanh đường dẫn hiện nhánh (hoặc mã commit ngắn khi detached). Vì `git status` có thể chạy chương trình khai báo trong cấu hình của repo, số commit hơn/kém và số thay đổi chỉ hiện sau khi bấm vào tên nhánh và chọn **Tin repo này để hiện trạng thái git** (theo từng repo; tắt bằng **Ngừng hiện trạng thái git của repo này** ở cùng chỗ). Trước đó nhánh được đọc từ `.git/HEAD`, không chạy git. Thay đổi trong submodule không được đếm.
 
 **Nhóm.** View > Group By hoặc nút trên toolbar: không nhóm (Ctrl+Cmd+0), theo Loại (Ctrl+Cmd+2) hoặc Ngày sửa (Ctrl+Cmd+5: Hôm nay, Hôm qua, 7 ngày trước, 30 ngày trước, rồi theo tháng, năm). Dùng được ở dạng danh sách, dạng lưới và kết quả tìm; trong mỗi nhóm vẫn sắp theo cột đang chọn.
 
@@ -273,7 +273,7 @@ Tiếng Việt: Pinax không thể thành trình duyệt thư mục mặc địn
 
 **Hai khung và Workspace.** Cmd+\\ bật hai khung; Tab đổi khung; F5 chép, F6 chuyển sang khung kia. File > Save Window as Workspace (Ctrl+Cmd+S) lưu các tab của cửa sổ, mở lại từ sidebar hoặc `pinax://workspace?name=…`.
 
-**Gỡ ứng dụng.** Sidebar > Pinax > Gỡ ứng dụng: chọn app (hoặc thả file .app vào) để thấy app cùng các file nó để lại trong `~/Library`; mục khớp bundle id được tick, mục chỉ khớp theo tên thì không. App đang chạy sẽ được hỏi thoát trước. Tất cả vào Thùng rác, Cmd+Z trả lại. **Xem trước, cắt, cloud, tag.** Shift+Cmd+P mở khung xem trước (file: xem trực tiếp + thông tin; thư mục: nội dung hai cấp). Cmd+X rồi Cmd+V để chuyển file trong Pinax (dán sang Finder thì Finder chép). Sidebar có Google Drive / Dropbox / OneDrive nếu đã cài, và 7 tag màu: bấm để xem mọi file mang tag đó, chuột phải > Tags để gắn hoặc gỡ.
+**Gỡ ứng dụng.** Sidebar > Pinax > Gỡ ứng dụng: chọn app (hoặc thả file .app vào) để thấy app cùng các file nó để lại trong `~/Library`; mục có bundle id trùng khớp chính xác với app được tick sẵn; mục có id chỉ bắt đầu bằng id của app (helper, nhưng cũng có thể là app khác như bản Canary hay CE), mục chỉ khớp theo tên và thư mục group container dùng chung của nhà phát triển thì hiện ra nhưng không tick. App đang chạy sẽ được hỏi thoát trước. Tất cả vào Thùng rác, Cmd+Z trả lại. **Xem trước, cắt, cloud, tag.** Shift+Cmd+P mở khung xem trước (file: xem trực tiếp + thông tin; thư mục: nội dung hai cấp). Cmd+X rồi Cmd+V để chuyển file trong Pinax (dán sang Finder thì Finder chép). Sidebar có Google Drive / Dropbox / OneDrive nếu đã cài, và 7 tag màu: bấm để xem mọi file mang tag đó, chuột phải > Tags để gắn hoặc gỡ.
 
 **Đổi tên hàng loạt.** Chọn nhiều mục rồi Return (hoặc chuột phải > Đổi tên N mục…): thay chữ, thêm chữ, định dạng tên + số, hoặc đổi hoa thường; xem trước từng tên, lỗi tô đỏ. Giữ đuôi file trừ khi chọn khác. Cmd+Z trả lại toàn bộ tên cũ.
 

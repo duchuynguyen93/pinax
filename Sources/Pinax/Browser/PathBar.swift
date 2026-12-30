@@ -66,27 +66,56 @@ struct PathBar: View {
         }
     }
 
-    /// Git: `⎇ nhánh ↑1 ↓2 · 3 thay đổi`; ẩn khi không phải repo.
+    /// Git: `⎇ nhánh ↑1 ↓2 · 3 thay đổi`; ẩn khi không phải repo. Bấm để bật / tắt trạng thái cho repo này.
     @ViewBuilder private var trailingSlot: some View {
         if let g = model.git.summary {
-            HStack(spacing: 6) {
-                Text("⎇ \(g.branch.isEmpty ? "—" : g.branch)").lineLimit(1).truncationMode(.middle)
-                if let ab = g.aheadBehindLabel { Text(ab) }
-                if g.totalChanges > 0 { Text("· " + gitChangesLabel(g.totalChanges)) }
+            Menu {
+                if model.git.trusted {
+                    Button(L("Stop Showing Git Status for This Repo", "Ngừng hiện trạng thái git của repo này")) {
+                        model.git.setTrusted(false)
+                    }
+                } else {
+                    Button(L("Trust This Repo to Show Git Status", "Tin repo này để hiện trạng thái git")) {
+                        model.git.setTrusted(true)
+                    }
+                    Text(L("git may run programs set up in the repo. Trust only repos you know.",
+                           "git có thể chạy chương trình khai báo trong repo. Chỉ tin repo bạn biết rõ."))
+                }
+            } label: {
+                // Nhãn menu trên macOS chỉ nhận một Text.
+                Text(Self.gitLabel(g))
             }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
             .fixedSize()
-            .help(Self.gitTooltip(g))
+            .help(Self.gitTooltip(g, trusted: model.git.trusted))
         }
     }
 
-    private static func gitTooltip(_ g: GitSummary) -> String {
+    private static func gitLabel(_ g: GitSummary) -> String {
+        var parts = ["⎇ \(g.branch.isEmpty ? "—" : shortened(g.branch))"]
+        if let ab = g.aheadBehindLabel { parts.append(ab) }
+        if g.totalChanges > 0 { parts.append("· " + gitChangesLabel(g.totalChanges)) }
+        return parts.joined(separator: " ")
+    }
+
+    /// Nhánh quá dài không được đẩy breadcrumb mất chỗ.
+    private static func shortened(_ branch: String) -> String {
+        branch.count <= 48 ? branch : branch.prefix(24) + "…" + branch.suffix(20)
+    }
+
+    private static func gitTooltip(_ g: GitSummary, trusted: Bool) -> String {
         var lines = [g.detached ? L("Detached HEAD at \(g.branch)", "HEAD tách rời tại \(g.branch)") : L("Branch \(g.branch)", "Nhánh \(g.branch)")]
         if g.ahead > 0 || g.behind > 0 {
             lines.append(L("\(g.ahead) ahead, \(g.behind) behind upstream", "Đi trước \(g.ahead), sau \(g.behind) so với upstream"))
         }
-        if g.changeBreakdown.isEmpty {
+        if !g.statusKnown {
+            lines.append(trusted ? L("Change status unavailable", "Không đọc được trạng thái thay đổi")
+                                 : L("Change status is off for this repo. Click to turn it on.",
+                                     "Chưa bật trạng thái thay đổi cho repo này. Bấm để bật."))
+        } else if g.changeBreakdown.isEmpty {
             lines.append(L("Working tree clean", "Không có thay đổi"))
         } else {
             lines += g.changeBreakdown.map { gitChangeText($0.kind, $0.count) }

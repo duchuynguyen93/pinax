@@ -9,6 +9,8 @@ swift build                       # debug build
 swift test                        # core tests
 ./build.sh                        # release Pinax.app (arm64, ad-hoc signed)
 ./build.sh dmg                    # dist/Pinax-<version>-arm64.dmg, .zip, SHA256SUMS.txt
+./build.sh qa                     # release Pinax.app with the PINAX_QA_* / PINAX_OPEN hooks (never ship it)
+# The PINAX_QA_* / PINAX_OPEN variables below work only in debug builds or a `./build.sh qa` app. Read them via QAEnv.
 PINAX_SMOKE=1 swift test          # opt-in: read-only scan of the real home
 PINAX_REAL_TRASH_QA=1 swift test  # opt-in: real Trash, only files it creates (pinax-qa-*)
 PINAX_PERF=1 swift test           # opt-in: 10k-file listing benchmark
@@ -46,7 +48,7 @@ Full contract: `docs/ARCHITECTURE.md#safety-contract`. Never break:
 2. Re-validate each item (exists, size and mtime equal to scan) right before acting.
 3. Every path passes `PathGuard`; never touch `~`, `~/Library`, standard home folders, Trash, iCloud containers, `com.apple.*` apps, Pinax.
 4. Do not follow symlinks; skip iCloud placeholders.
-5. One item failing must not fail the batch; journal before reporting success.
+5. One item failing must not fail the batch; journal before reporting success. One exception: a two-step batch rename (swaps, chains) is all-or-nothing, because its items depend on each other.
 6. nil last-used means unknown, never "old".
 7. After any change, this must show only `Trasher.swift` and the empty-directory exception in `Executor.swift`:
    `grep -rn "removeItem\|trashItem" Sources`

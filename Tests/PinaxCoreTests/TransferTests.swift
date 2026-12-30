@@ -189,6 +189,18 @@ import Foundation
         #expect(read(f)?.count == 77)
     }
 
+    /// Thùng rác đã dọn: bản ở đích là bản duy nhất, Undo không được đụng vào.
+    @Test func undoKeepsCopyWhenTrashedSourceIsGone() throws {
+        let f = try box.write("x.txt", bytes: 77)
+        let r = run([f], kind: .move, sameVolume: false)
+        let to = dest.appendingPathComponent("x.txt")
+        for name in trashContents() { try fm.removeItem(at: box.trash.appendingPathComponent(name)) }
+        let out = box.executor(journal: store).undo(batch: r.batch!, trasher: trasher)
+        #expect(out.map(\.status) == [.skipped(.missing), .skipped(.sourceNotRestored)])
+        #expect(read(to)?.count == 77 && !exists(f))
+        #expect(trashContents().isEmpty)
+    }
+
     // MARK: xung đột
 
     @Test func replaceThenUndoRestoresOld() throws {

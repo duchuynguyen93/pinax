@@ -70,7 +70,11 @@ Carried over from [plans/M1-smart-clean.md](plans/M1-smart-clean.md) section 1; 
 
 Copy and move (M3, [plan](plans/M3-dual-pane-transfers.md) section 3): copies are written under a hidden `.pinax-partial-*` name and renamed into place with `RENAME_EXCL`, so a destination is never overwritten; a cancelled or failed partial copy goes to the Trash. A cross-disk move is copy then Trash of the original. Undoing a copy (`JournalOp.copy`) moves the copy to the Trash. Replace moves the old item to the Trash first. None of this adds a `removeItem`.
 
-Batch rename (M7): every rename is an `Executor` move that never overwrites; swaps and chains go through hidden `.pinax-rename-*` names in the same folder, all journaled, so undo walks them back.
+Batch rename (M7): every rename is an `Executor` move that never overwrites; swaps and chains go through hidden `.pinax-rename-*` names in the same folder, all journaled, so undo walks them back. Because those items depend on each other, a two-step batch is all-or-nothing (the one exception to "one item never fails the batch"): any failure reverses the moves already made, and only moves that could not be reversed stay in the journal. Undoing a cross-disk move trashes the destination copy only if the original was restored from the Trash.
+
+Git status: `git status` runs programs named in a repository's config, so Pinax runs it only for repository roots the user trusted from the path bar (`GitTrust`), with `core.fsmonitor` and `core.untrackedCache` off, submodules ignored and a minimal environment. Untrusted repositories show the branch read from `.git/HEAD` (`GitHead`), with no process spawned.
+
+QA hooks (`PINAX_QA_*`, `PINAX_OPEN`) are read through `QAEnv`, which returns nil unless built for debug or with `-DPINAX_QA`.
 
 Tags (M8) are written with `NSURL.setResourceValue(_:forKey: .tagNamesKey)` directly, not through `Executor` or the journal: a tag changes neither content nor location, and toggling it again is the undo. They are only written on items `FileOps.canModify` allows. Cut (Cmd+X) is a Copy plus an in-memory marker; Cmd+V turns into a normal journaled move.
 

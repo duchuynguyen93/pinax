@@ -9,7 +9,7 @@ struct PinaxApp: App {
 
     init() {
         NSWindow.allowsAutomaticWindowTabbing = true
-        if let open = ProcessInfo.processInfo.environment["PINAX_OPEN"], !open.isEmpty {
+        if let open = QAEnv.value("PINAX_OPEN"), !open.isEmpty {
             PinaxAppDelegate.skipWindowRestoration()
         }
     }

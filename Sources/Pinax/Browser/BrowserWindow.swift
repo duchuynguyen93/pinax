@@ -97,6 +97,9 @@ struct BrowserRoot: View {
             .onChange(of: win.activeIsSecondary) { storedActiveRight = win.activeIsSecondary }
             .onChange(of: env.prefs.sort) { win.panes.forEach { $0.resort() } }
             .onChange(of: env.prefs.showHidden) { win.panes.forEach { $0.reload() } }
+            .onReceive(NotificationCenter.default.publisher(for: .pinaxGitTrustChanged)) { _ in
+                win.panes.forEach { $0.git.refresh($0.folder) }
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
                 if let w = note.object as? NSWindow, w === win.window { win.panes.forEach { $0.git.refresh($0.folder) } }
             }
@@ -152,7 +155,7 @@ struct BrowserRoot: View {
     @MainActor private static var qaBatchRenameConsumed = false
     @MainActor private static var qaBatchRenameMode = "format"
     @MainActor private static func takeQABatchRename() -> Bool {
-        guard !qaBatchRenameConsumed, let v = ProcessInfo.processInfo.environment["PINAX_QA_BATCH_RENAME"], !v.isEmpty else { return false }
+        guard !qaBatchRenameConsumed, let v = QAEnv.value("PINAX_QA_BATCH_RENAME"), !v.isEmpty else { return false }
         qaBatchRenameConsumed = true
         qaBatchRenameMode = v == "1" ? "format" : v
         return true
@@ -160,7 +163,7 @@ struct BrowserRoot: View {
 
     @MainActor private static var qaSearchConsumed = false
     @MainActor private static func takeQASearch() -> (SearchScope, String)? {
-        guard !qaSearchConsumed, let v = ProcessInfo.processInfo.environment["PINAX_QA_SEARCH"], !v.isEmpty else { return nil }
+        guard !qaSearchConsumed, let v = QAEnv.value("PINAX_QA_SEARCH"), !v.isEmpty else { return nil }
         qaSearchConsumed = true
         guard let colon = v.firstIndex(of: ":"), let scope = SearchScope(rawValue: String(v[..<colon])) else { return nil }
         let query = String(v[v.index(after: colon)...])
@@ -170,7 +173,7 @@ struct BrowserRoot: View {
     @MainActor private static var qaSectionConsumed = false
     /// PINAX_QA_SECTION=uninstall|smartClean|downloads|spaceMap|history (QA, chỉ cửa sổ đầu): mở thẳng một mục Pinax.
     @MainActor private static func takeQASection() -> SidebarSection? {
-        guard !qaSectionConsumed, let v = ProcessInfo.processInfo.environment["PINAX_QA_SECTION"], !v.isEmpty else { return nil }
+        guard !qaSectionConsumed, let v = QAEnv.value("PINAX_QA_SECTION"), !v.isEmpty else { return nil }
         qaSectionConsumed = true
         return SidebarSection(rawValue: v)
     }
@@ -178,14 +181,14 @@ struct BrowserRoot: View {
     @MainActor private static var qaSpaceMapConsumed = false
     /// PINAX_QA_SPACEMAP=<thư mục> (QA, chỉ cửa sổ đầu): mở Space Map và quét thư mục đó.
     @MainActor private static func takeQASpaceMap() -> String? {
-        guard !qaSpaceMapConsumed, let v = ProcessInfo.processInfo.environment["PINAX_QA_SPACEMAP"], !v.isEmpty else { return nil }
+        guard !qaSpaceMapConsumed, let v = QAEnv.value("PINAX_QA_SPACEMAP"), !v.isEmpty else { return nil }
         qaSpaceMapConsumed = true
         return v
     }
 
     @MainActor private static var qaTransferConsumed = false
     @MainActor private static func takeQATransfer() -> (String, String)? {
-        guard !qaTransferConsumed, let v = ProcessInfo.processInfo.environment["PINAX_QA_TRANSFER"] else { return nil }
+        guard !qaTransferConsumed, let v = QAEnv.value("PINAX_QA_TRANSFER") else { return nil }
         qaTransferConsumed = true
         let parts = v.components(separatedBy: ":")
         guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
@@ -195,7 +198,7 @@ struct BrowserRoot: View {
     @MainActor private static var qaOpenConsumed = false
     /// Trả PINAX_OPEN đúng một lần; các cửa sổ mở sau (pinax://, ⌘N) đi theo seed như bình thường.
     @MainActor private static func takeQAOpenPath() -> String? {
-        guard !qaOpenConsumed, let p = ProcessInfo.processInfo.environment["PINAX_OPEN"], !p.isEmpty else { return nil }
+        guard !qaOpenConsumed, let p = QAEnv.value("PINAX_OPEN"), !p.isEmpty else { return nil }
         qaOpenConsumed = true
         return p
     }
@@ -203,7 +206,7 @@ struct BrowserRoot: View {
     @MainActor private static var qaDualConsumed = false
     /// PINAX_QA_DUAL=<thư mục>: đúng một lần, cửa sổ đầu tiên mở dual với pane phải ở đó.
     @MainActor private static func takeQADualPath() -> String? {
-        guard !qaDualConsumed, let p = ProcessInfo.processInfo.environment["PINAX_QA_DUAL"], !p.isEmpty else { return nil }
+        guard !qaDualConsumed, let p = QAEnv.value("PINAX_QA_DUAL"), !p.isEmpty else { return nil }
         qaDualConsumed = true
         return p
     }

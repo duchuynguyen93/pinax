@@ -104,18 +104,22 @@ extension BrowserModel {
 
     private func finishBatchRename(_ result: PerformResult, entries: [RenameEntry]) {
         history.reload()
-        // Đổi chéo đi hai bước qua tên tạm: chỉ đếm bước cuối (nguồn là tên tạm), không đếm gấp đôi.
-        let finished = result.outcomes.filter { $0.status == .done }
-        let viaTemp = finished.filter { $0.url.lastPathComponent.hasPrefix(".pinax-rename-") }
-        let twoStep = result.outcomes.contains { $0.url.lastPathComponent.hasPrefix(".pinax-rename-") }
-        let done = twoStep ? viaTemp.count : finished.count
+        let active = entries.filter { $0.issue == nil }
+        // Đổi chéo đi hai bước (hai outcome .done mỗi mục) và được cả hoặc không, nên chặn trên bằng số mục là đúng.
+        let done = min(active.count, result.outcomes.filter { $0.status == .done }.count)
         let problems = result.outcomes.compactMap(Problem.from)
-        var message = done > 0 ? L("Renamed \(done) items", "Đã đổi tên \(done) mục") : L("Nothing was renamed", "Chưa đổi được tên mục nào")
-        if !problems.isEmpty && done > 0 {
-            message += L(" · \(problems.count) skipped or failed", " · \(problems.count) mục bị bỏ qua hoặc lỗi")
+        var message: String
+        if !result.stuck.isEmpty {
+            message = L("Rename failed · \(result.stuck.count) items couldn't get their old name back, use Undo",
+                        "Đổi tên lỗi · \(result.stuck.count) mục chưa lấy lại được tên cũ, hãy bấm Hoàn tác")
+        } else {
+            message = done > 0 ? L("Renamed \(done) items", "Đã đổi tên \(done) mục") : L("Nothing was renamed", "Chưa đổi được tên mục nào")
+            if !problems.isEmpty && done > 0 {
+                message += L(" · \(problems.count) skipped or failed", " · \(problems.count) mục bị bỏ qua hoặc lỗi")
+            }
         }
         toast.show(message, undoBatch: result.batch, problems: problems)
-        reloadAfterOperation(select: Set(entries.filter { $0.issue == nil }.map(\.target.path)))
+        reloadAfterOperation(select: Set(active.map { done > 0 ? $0.target.path : $0.source.path }))
         noteJournalError(result)
     }
 
